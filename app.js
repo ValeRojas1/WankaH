@@ -27,6 +27,88 @@ const M = {
   },
 };
 
+/* Resultados fijos del entregable (384 líneas) — no se recalculan en la demo */
+const DASH = {
+  version: "WANKA-K4-20261127",
+  lineas: 384,
+  desarrollo: 178,
+  contraste: 206,
+  silueta_2024: 0.4537,
+  silueta_2025: 0.4640,
+  silueta_ref2_2024: 0.4666,
+  umbral: 1.2643,
+  distancia_alta_total: 23,
+  grupos: {
+    G1: {
+      label: "Importe alto · mayor descuento",
+      perfil: "importe mediano S/ 1419.53; descuento 7%; margen 14.1%",
+      n: 65,
+      n2024: 34,
+      n2025: 31,
+      venta: 162606.0,
+      util: 19369.53,
+      margenPond: 0.1191,
+      ventaMed: 1419.53,
+      descMed: 0.07,
+      margenMed: 0.141,
+      centro: { venta: 1582.57, desc: 0.0685, margen: 0.1379 },
+      cats: { Cocina: 17, Lavado: 19, Menaje: 0, Pequeños: 1, Refrig: 28 },
+    },
+    G2: {
+      label: "Importe alto · menor descuento",
+      perfil: "importe mediano S/ 1440.60; descuento 2%; margen 16.5%",
+      n: 94,
+      n2024: 37,
+      n2025: 57,
+      venta: 123572.62,
+      util: 19326.09,
+      margenPond: 0.1564,
+      ventaMed: 1440.6,
+      descMed: 0.02,
+      margenMed: 0.165,
+      centro: { venta: 1179.55, desc: 0.02, margen: 0.1779 },
+      cats: { Cocina: 28, Lavado: 28, Menaje: 0, Pequeños: 2, Refrig: 36 },
+    },
+    G3: {
+      label: "Importe bajo · mayor descuento",
+      perfil: "importe mediano S/ 163.16; descuento 7%; margen 31.2%",
+      n: 88,
+      n2024: 38,
+      n2025: 50,
+      venta: 20585.11,
+      util: 5979.63,
+      margenPond: 0.2905,
+      ventaMed: 163.16,
+      descMed: 0.07,
+      margenMed: 0.312,
+      centro: { venta: 185.01, desc: 0.0634, margen: 0.2954 },
+      cats: { Cocina: 0, Lavado: 0, Menaje: 36, Pequeños: 52, Refrig: 0 },
+    },
+    G4: {
+      label: "Importe bajo · menor descuento",
+      perfil: "importe mediano S/ 133.08; descuento 2%; margen 34.2%",
+      n: 137,
+      n2024: 69,
+      n2025: 68,
+      venta: 19667.64,
+      util: 6272.58,
+      margenPond: 0.3189,
+      ventaMed: 133.08,
+      descMed: 0.02,
+      margenMed: 0.342,
+      centro: { venta: 127.82, desc: 0.0178, margen: 0.3299 },
+      cats: { Cocina: 0, Lavado: 0, Menaje: 63, Pequeños: 74, Refrig: 0 },
+    },
+  },
+  kCompare: [
+    { k: 2, sil2024: 0.4666, sil2025: 0.4295, min2024: 70, rol: "Referencia" },
+    { k: 3, sil2024: 0.4204, sil2025: 0.4140, min2024: 38, rol: "Comparación" },
+    { k: 4, sil2024: 0.4537, sil2025: 0.4640, min2024: 34, rol: "Principal exploratorio" },
+    { k: 5, sil2024: 0.3849, sil2025: 0.4056, min2024: 26, rol: "Comparación" },
+    { k: 6, sil2024: 0.3815, sil2025: 0.3512, min2024: 16, rol: "Comparación" },
+  ],
+};
+
 const $ = (id) => document.getElementById(id);
 const examples = [
   [1500, 1320, 7],
@@ -357,6 +439,120 @@ async function handleExcel(file) {
   }
 }
 
+function renderDashboards() {
+  if (!$("dash-kpis")) return;
+  const groups = ["G1", "G2", "G3", "G4"];
+  const maxN = Math.max(...groups.map((g) => DASH.grupos[g].n));
+  const maxUtil = Math.max(...groups.map((g) => DASH.grupos[g].util));
+  const maxSil = Math.max(...DASH.kCompare.flatMap((r) => [r.sil2024, r.sil2025]));
+
+  $("dash-kpis").innerHTML = [
+    ["Líneas en el modelo", String(DASH.lineas), `${DASH.desarrollo} · 2024 · ${DASH.contraste} · 2025`],
+    ["Silueta K=4 (2024)", DASH.silueta_2024.toFixed(4), `Ref. K=2: ${DASH.silueta_ref2_2024.toFixed(4)}`],
+    ["Silueta K=4 (2025)", DASH.silueta_2025.toFixed(4), "Contraste retrospectivo"],
+    ["Distancia alta", String(DASH.distancia_alta_total), `Umbral p95 2024: ${DASH.umbral.toFixed(3)}`],
+  ]
+    .map(
+      ([label, value, sub]) => `<div class="kpi">
+      <p class="label">${label}</p>
+      <p class="value">${value}</p>
+      <p class="sub">${sub}</p>
+    </div>`
+    )
+    .join("");
+
+  $("dash-dist").innerHTML = groups
+    .map((g) => {
+      const d = DASH.grupos[g];
+      const w24 = (d.n2024 / maxN) * 100;
+      const w25 = (d.n2025 / maxN) * 100;
+      return `<div class="bar-row">
+        <div class="name">${g}</div>
+        <div class="bar-track">
+          <div class="seg y2024" style="width:${w24}%" title="2024: ${d.n2024}"></div>
+          <div class="seg y2025" style="width:${w25}%" title="2025: ${d.n2025}"></div>
+        </div>
+        <div class="val">${d.n}</div>
+      </div>`;
+    })
+    .join("");
+
+  $("dash-margen").innerHTML = groups
+    .map((g) => {
+      const d = DASH.grupos[g];
+      const w = (d.util / maxUtil) * 100;
+      return `<div class="bar-row">
+        <div class="name">${g}</div>
+        <div class="bar-track"><div class="bar-fill ${g.toLowerCase()}" style="width:${w}%"></div></div>
+        <div class="val">${fmtPct(d.margenPond)}</div>
+      </div>
+      <p class="hint" style="margin:0 0 8px 62px">${fmtMoney(d.util)} utilidad · ${fmtMoney(d.venta)} venta</p>`;
+    })
+    .join("");
+
+  $("dash-perfiles").innerHTML = groups
+    .map((g) => {
+      const d = DASH.grupos[g];
+      return `<div class="profile-card">
+        <h3>${g}</h3>
+        <p>${d.label}</p>
+        <dl>
+          <dt>Venta mediana (perfil)</dt><dd>${fmtMoney(d.ventaMed)}</dd>
+          <dt>Descuento mediano</dt><dd>${fmtPct(d.descMed)}</dd>
+          <dt>Margen mediano</dt><dd>${fmtPct(d.margenMed)}</dd>
+          <dt>Centro · venta equiv.</dt><dd>${fmtMoney(d.centro.venta)}</dd>
+          <dt>Centro · descuento</dt><dd>${fmtPct(d.centro.desc)}</dd>
+          <dt>Centro · margen</dt><dd>${fmtPct(d.centro.margen)}</dd>
+          <dt>Líneas</dt><dd>${d.n}</dd>
+        </dl>
+      </div>`;
+    })
+    .join("");
+
+  $("dash-cats").innerHTML = groups
+    .map((g) => {
+      const c = DASH.grupos[g].cats;
+      return `<tr>
+        <td><strong>${g}</strong></td>
+        <td>${c.Cocina}</td><td>${c.Lavado}</td><td>${c.Menaje}</td>
+        <td>${c.Pequeños}</td><td>${c.Refrig}</td>
+      </tr>`;
+    })
+    .join("");
+
+  $("dash-k").innerHTML = DASH.kCompare
+    .map((r) => {
+      const w24 = (r.sil2024 / maxSil) * 100;
+      const w25 = (r.sil2025 / maxSil) * 100;
+      const mark = r.k === 4 ? " · principal" : r.k === 2 ? " · referencia" : "";
+      return `<div class="bar-row">
+        <div class="name">k=${r.k}</div>
+        <div class="bar-track" style="display:flex;height:16px;background:transparent;gap:3px;overflow:visible">
+          <div style="flex:1;background:#e8f0ee;border-radius:999px;overflow:hidden;height:16px">
+            <div class="seg y2024" style="width:${w24}%;height:100%"></div>
+          </div>
+          <div style="flex:1;background:#e8f0ee;border-radius:999px;overflow:hidden;height:16px">
+            <div class="seg y2025" style="width:${w25}%;height:100%"></div>
+          </div>
+        </div>
+        <div class="val">${r.sil2024.toFixed(2)}${mark ? "*" : ""}</div>
+      </div>`;
+    })
+    .join("");
+
+  $("dash-k-table").innerHTML = DASH.kCompare
+    .map(
+      (r) => `<tr${r.k === 4 ? ' style="background:#e3f2ec"' : ""}>
+      <td><strong>${r.k}</strong></td>
+      <td>${r.sil2024.toFixed(4)}</td>
+      <td>${r.sil2025.toFixed(4)}</td>
+      <td>${r.min2024}</td>
+      <td>${r.rol}</td>
+    </tr>`
+    )
+    .join("");
+}
+
 function init() {
   $("form").onsubmit = (e) => {
     e.preventDefault();
@@ -380,6 +576,8 @@ function init() {
   $("btn-sample").addEventListener("click", () => {
     window.location.href = "samples/Wanka_Hogar_Base_Analitica_400.xlsx";
   });
+
+  renderDashboards();
 }
 
 document.addEventListener("DOMContentLoaded", init);

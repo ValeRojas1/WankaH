@@ -40,8 +40,36 @@
     th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #d5e2e0;vertical-align:top}
     th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#49626a}
     .table-wrap{overflow:auto;max-height:360px;border:1px solid #d5e2e0;border-radius:10px}
-    #batch{margin-top:28px}
-    @media(max-width:700px){.grid{grid-template-columns:1fr}main{margin-top:24px}header{font-size:13px}.tag{font-size:40px}}
+    #batch,#dashboards{margin-top:28px}
+    .dash-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}
+    .kpi{background:#f3f8f6;border:1px solid #d5e2e0;border-radius:12px;padding:14px 16px}
+    .kpi .label{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#49626a;margin:0}
+    .kpi .value{font-size:24px;font-weight:800;color:#12645a;margin:6px 0 0;line-height:1.15}
+    .kpi .sub{font-size:13px;color:#49626a;margin:4px 0 0}
+    .bars{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px}
+    .bar-row{display:grid;grid-template-columns:52px 1fr 64px;gap:10px;align-items:center}
+    .bar-row .name{font-weight:700}
+    .bar-track{height:14px;background:#e8f0ee;border-radius:999px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px;background:#12645a}
+    .bar-fill.g1{background:#0f5c66}.bar-fill.g2{background:#12645a}.bar-fill.g3{background:#3d8a72}.bar-fill.g4{background:#7aa68f}
+    .bar-row .val{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+    .dual-bars .bar-track{display:flex;height:16px}
+    .dual-bars .seg{height:100%}
+    .dual-bars .seg.y2024{background:#103e42}.dual-bars .seg.y2025{background:#3d8a72}
+    .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#49626a;margin:8px 0 0}
+    .legend span{display:inline-flex;align-items:center;gap:6px}
+    .swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+    .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+    .profile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .profile-card{border:1px solid #d5e2e0;border-radius:12px;padding:14px 16px;background:#f8fbfa}
+    .profile-card h3{margin:0 0 6px;font-size:18px;color:#12645a}
+    .profile-card p{margin:0 0 10px;font-size:13px;color:#49626a}
+    .profile-card dl{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:13px;margin:0}
+    .profile-card dt{color:#49626a}.profile-card dd{margin:0;font-weight:700}
+    .note{font-size:13px;color:#49626a;margin-top:14px}
+    nav a.active{color:white;text-decoration:underline}
+    @media(max-width:900px){.dash-kpis,.profile-grid,.dash-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:700px){.grid,.dash-kpis,.profile-grid,.dash-grid{grid-template-columns:1fr}main{margin-top:24px}header{font-size:13px}.tag{font-size:40px}}
   </style>
 </head>
 <body>
@@ -50,13 +78,14 @@
     <nav>
       <a href="#linea">Una línea</a>
       <a href="#batch">Excel / K-means</a>
+      <a href="#dashboards">Dashboards</a>
     </nav>
     <span>Huancayo · Demo académica</span>
   </header>
 
   <main>
     <h1>Revisión comercial de ventas</h1>
-    <p class="lead">Prueba una línea de venta o carga un Excel compatible con la base analítica. El modelo K-means (K=4) asigna grupos G1–G4 sin reentrenar.</p>
+    <p class="lead">Prueba una línea de venta, carga un Excel compatible o revisa los <a href="#dashboards">dashboards</a> del modelo K-means (K=4) con los resultados entregados.</p>
 
     <div class="grid" id="linea">
       <section>
@@ -152,6 +181,72 @@
           </table>
         </div>
       </div>
+    </section>
+
+    <section id="dashboards">
+      <h2>Dashboards del modelo (K=4)</h2>
+      <p>Vistas fijas del entregable <strong>WANKA-K4-20261127</strong>: 384 líneas positivas (178 desarrollo 2024 · 206 contraste 2025). No se recalculan al analizar una línea ni al cargar Excel.</p>
+
+      <div class="dash-kpis" id="dash-kpis"></div>
+
+      <div class="dash-grid">
+        <div>
+          <h3>Distribución de líneas G1–G4</h3>
+          <p class="hint" style="margin-top:0">Conteo total y por periodo (desarrollo / contraste).</p>
+          <div class="bars dual-bars" id="dash-dist"></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#103e42"></i>2024 (desarrollo)</span>
+            <span><i class="swatch" style="background:#3d8a72"></i>2025 (contraste)</span>
+          </div>
+        </div>
+        <div>
+          <h3>Utilidad bruta y margen ponderado</h3>
+          <p class="hint" style="margin-top:0">Suma de utilidad y margen = utilidad / venta por grupo (384 líneas).</p>
+          <div class="bars" id="dash-margen"></div>
+        </div>
+      </div>
+
+      <h3>Perfil comercial y centros</h3>
+      <p class="hint" style="margin-top:0">Medianas de perfil (2024) y centros del modelo en escala original.</p>
+      <div class="profile-grid" id="dash-perfiles"></div>
+
+      <div class="dash-grid">
+        <div>
+          <h3>Composición por categoría</h3>
+          <p class="hint" style="margin-top:0">Líneas por grupo y categoría (ambos periodos).</p>
+          <div class="table-wrap" style="max-height:280px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Grupo</th><th>Cocina</th><th>Lavado</th><th>Menaje</th><th>Pequeños</th><th>Refrig.</th>
+                </tr>
+              </thead>
+              <tbody id="dash-cats"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>Comparación de k</h3>
+          <p class="hint" style="margin-top:0">Silueta 2024 vs 2025. K=4 es el principal exploratorio; K=2 conserva la mayor silueta de desarrollo.</p>
+          <div class="bars" id="dash-k"></div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#103e42"></i>Silueta 2024</span>
+            <span><i class="swatch" style="background:#3d8a72"></i>Silueta 2025</span>
+          </div>
+          <div class="table-wrap" style="max-height:220px;margin-top:14px">
+            <table>
+              <thead>
+                <tr>
+                  <th>k</th><th>Sil. 2024</th><th>Sil. 2025</th><th>Grupo mín. 2024</th><th>Rol</th>
+                </tr>
+              </thead>
+              <tbody id="dash-k-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <p class="note">Fuente: <code>asignaciones_384.csv</code>, <code>centros_modelo.csv</code>, <code>composicion_categorias.csv</code>, <code>comparacion_k.csv</code> y <code>metricas.json</code> del paquete del modelo. G1–G4 son líneas de venta, no clientes. Silueta/ARI no miden utilidad comercial.</p>
     </section>
 
     <footer>
