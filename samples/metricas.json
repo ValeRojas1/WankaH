@@ -1,0 +1,59 @@
+{
+  "version_modelo": "WANKA-K4-20261127",
+  "fecha_revision": "2026-11-27",
+  "filas_recibidas": 400,
+  "lineas_unicas": 392,
+  "lineas_modelo": 384,
+  "desarrollo_2024": 178,
+  "contraste_2025": 206,
+  "entradas": [
+    "LogVenta",
+    "DescuentoPct",
+    "MargenPct"
+  ],
+  "k_seleccionado": 4,
+  "k_referencia": 2,
+  "k_ganador_regla_original": 2,
+  "criterio": "Cuatro grupos para mayor detalle comercial exploratorio; dos conserva la mayor silueta de 2024 bajo la regla original. No selección automática por 2025.",
+  "cumple_regla_interna": true,
+  "aclaracion_regla": "Cumple tamaño mínimo y estabilidad por semillas; no obtiene la máxima silueta de desarrollo.",
+  "silueta_2024": 0.45374057671430446,
+  "silueta_2025": 0.46400550855412337,
+  "silueta_referencia_2_2024": 0.4665620448871271,
+  "silueta_referencia_2_2025": 0.4294804908257865,
+  "ARI_semillas_minimo": 1.0,
+  "ARI_semillas_minimo_2025": 1.0,
+  "grupo_minimo_2024": 34,
+  "grupo_minimo_2025": 31,
+  "ARI_sin_descuento_2024": 0.3455998898899356,
+  "ARI_sin_descuento_2025": 0.3446071307398729,
+  "distancia_umbral_p95_2024": 1.2643216563069752,
+  "distancia_alta_2024": 9,
+  "distancia_alta_2025": 14,
+  "base_sha256": "d3f4ae00cfaeb10fea198c420c6b13dfb0ac4961c48200fa1b8904d363a0b9c2",
+  "codigo_sha256": "14397f81e01f71746781a365a62e9634378e56f1e8fc4747d171f1ed8acadfaf",
+  "preparacion_sha256": "b103b4a9d5153fa83c11a06c7008718b7c2a7004e5acf6c1f790e2a9a1012974",
+  "versiones": {
+    "python": "3.14.7",
+    "numpy": "2.5.0",
+    "pandas": "3.0.3",
+    "scikit_learn": "1.9.0",
+    "joblib": "1.5.3"
+  },
+  "perfiles": {
+    "G1": "G1: importe mediano S/ 1419.53; descuento mediano 7%; margen mediano 14.1%",
+    "G2": "G2: importe mediano S/ 1440.60; descuento mediano 2%; margen mediano 16.5%",
+    "G3": "G3: importe mediano S/ 163.16; descuento mediano 7%; margen mediano 31.2%",
+    "G4": "G4: importe mediano S/ 133.08; descuento mediano 2%; margen mediano 34.2%"
+  },
+  "limitaciones": [
+    "Caso simulado, sin representatividad de mercado.",
+    "Agrupa líneas de venta positivas, no clientes ni notas de crédito.",
+    "2025 es contraste retrospectivo ya observado, no validación independiente para elegir k.",
+    "La sensibilidad a retirar descuento es alta; descuento y margen están relacionados matemáticamente.",
+    "Silueta y ARI no son exactitud predictiva ni demuestran causalidad o utilidad comercial.",
+    "Distancia alta usa el percentil 95 global de 2024; indica revisión, no fraude ni un límite estadístico validado.",
+    "Estabilidad probada entre semillas; no se evaluó remuestreo de documentos.",
+    "Las propuestas necesitan comparación con reglas sencillas y un piloto sin beneficios garantizados."
+  ]
+}

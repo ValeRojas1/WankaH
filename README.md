@@ -1,15 +1,77 @@
 # Wanka Hogar · Revisión comercial de ventas
 
-Demo web del proyecto académico de Inteligencia de Negocios de Comercial Wanka Hogar, empresa ficticia de Huancayo. Permite explorar cómo cambian el perfil y la utilidad bruta de una línea de venta al variar su importe, costo o descuento.
+Demo web del proyecto académico de Inteligencia de Negocios de Comercial Wanka Hogar (empresa ficticia, Huancayo). Permite:
 
-## Ejecutar la demo
+1. Analizar **una línea** de venta (importe, costo, descuento) y ver su grupo G1–G4.
+2. **Cargar un Excel** compatible con la base analítica y obtener asignaciones K-means (K=4) con resumen, centros y descarga CSV.
 
-Descarga o clona el repositorio y abre `index.html` en un navegador. Funciona sin instalación ni conexión a internet. Elige uno de los cuatro ejemplos, cambia los valores y pulsa **Analizar venta**. Introduce la venta neta total sin IGV después del descuento, el costo total de la línea y el descuento como porcentaje (por ejemplo, `7` para indicar 7 %).
+El modelo es el entrenado `WANKA-K4-20261127` (parámetros equivalentes a `modelo_entrenado.joblib` / `asignar_lineas` en `modelo.py`). No reentrena: solo asigna grupos.
+
+## Ejecutar localmente
+
+Sin instalación de backend:
+
+```bash
+git clone https://github.com/ValeRojas1/WankaH.git
+cd WankaH
+```
+
+Abre `index.html` en el navegador **o** sirve la carpeta (recomendado si el navegador bloquea scripts locales):
+
+```bash
+python3 -m http.server 8080
+# luego http://127.0.0.1:8080
+```
+
+Necesitas la carpeta `vendor/` (SheetJS) junto a `index.html` para leer `.xlsx`.
+
+## Carga de Excel
+
+1. Entra a la sección **Cargar Excel y asignar grupos**.
+2. Sube un `.xlsx` (hoja preferida: `Datos_400`; si no existe, se usa la primera).
+3. Revisa el resumen por grupo, los centros y la tabla de asignaciones.
+4. Opcional: **Descargar asignaciones CSV**.
+
+Hay un Excel de ejemplo en `samples/Wanka_Hogar_Base_Analitica_400.xlsx`.
+
+### Columnas esperadas
+
+**Mínimas** (equivalente a `asignar_lineas` en `modelo.py`):
+
+| Columna | Descripción |
+| --- | --- |
+| `IdRegistro` | Identificador único de la línea |
+| `Cantidad` | Unidades (&gt; 0 para entrar al modelo) |
+| `VentaNetaSinIGV` | Venta neta sin IGV, ya con descuento |
+| `CostoVenta` | Costo total de la línea (&gt; 0) |
+| `DescuentoPct` | Descuento en **fracción** (0.07 = 7 %). Si el valor está entre 1 y 100 se interpreta como porcentaje |
+
+**Opcionales / base analítica completa:**
+
+| Columna | Uso |
+| --- | --- |
+| `PrecioUnitSinIGV`, `CostoUnitSinIGV` | Si están, se recalculan venta neta y costo como en `datos_base.py` |
+| `IncluirAnalisis` | Solo se asignan filas con valor `1` |
+| `Categoria`, `Anio`, `Canal` | Se conservan en el CSV de salida |
+
+Se omiten notas de crédito / líneas no positivas. G1–G4 son **líneas de venta**, no segmentos de cliente. `DistanciaAlta` marca revisión descriptiva (umbral p95 de 2024), no fraude.
 
 ## Cómo funciona
 
-La función `score` aplica el modelo K-means guardado `WANKA-K4-20261127`. Calcula el logaritmo natural de uno más el importe, convierte el descuento a fracción y obtiene el margen bruto como `(venta − costo) / venta`. Estandariza las tres variables con los parámetros de entrenamiento y asigna el grupo G1–G4 según el centro más cercano. La distancia se compara con el percentil 95 de las distancias de 2024 para señalar operaciones poco habituales.
+- Una línea: `score` estandariza `log1p(venta)`, descuento y margen, y elige el centro más cercano.
+- Excel: misma lógica por fila (`app.js` → `scoreLine` / `prepareRows`), alineada con el pipeline StandardScaler + KMeans del joblib.
+- Librería de lectura: `vendor/xlsx.full.min.js` (SheetJS).
 
-## Usarla como base
+## Estructura
 
-La interfaz, los estilos y el código JavaScript están en `index.html`. Los ejemplos están en `examples`, los textos comerciales en `actions` y los parámetros entrenados en `M`. Las recomendaciones orientan la revisión de la venta. El procesamiento ocurre en el navegador y los cambios se conservan únicamente durante la sesión de la página.
+```
+index.html          # UI
+app.js              # scoring + carga Excel
+vendor/xlsx.full.min.js
+samples/            # Excel y artefactos de referencia
+README.md
+```
+
+## Limitaciones
+
+Caso simulado académico. No es pronóstico de ventas ni evidencia causal. La silueta/ARI no miden “exactitud comercial”. Conserva las notas del entregable ML original (`LEEME.txt` del paquete K4).
