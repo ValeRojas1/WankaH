@@ -1,1 +1,165 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wanka Hogar · Revisión comercial</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#182e35;font:16px/1.55 system-ui,sans-serif}header{background:#103e42;color:white;padding:18px max(5vw,24px);display:flex;justify-content:space-between;align-items:center}header strong{font-size:22px}main{max-width:1050px;margin:42px auto;padding:0 22px}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.06;margin:8px 0}h2{font-size:22px;margin:0 0 16px}p{margin:10px 0 20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}section{border:1px solid #ccd9d9;background:white;border-radius:18px;padding:25px}label{display:block;font-weight:600;margin:12px 0 4px}input,select,button{font:inherit;border-radius:7px;padding:9px 12px;width:100%;border:1px solid #9aaead}button{background:#12645a;color:white;font-weight:700;cursor:pointer;margin-top:16px}.result{background:#e3f2ec}.tag{font-size:52px;font-weight:800;color:#12645a;line-height:1.1}dl{display:grid;grid-template-columns:1fr auto;gap:8px}dd{margin:0;font-weight:700}hr{border:0;border-top:1px solid #acc9bf}footer{margin-top:22px;color:#49626a;font-size:14px}@media(max-width:700px){.grid{grid-template-columns:1fr}main{margin-top:24px}header{font-size:13px}}</style><header><strong>Wanka Hogar</strong><span>Huancayo · Demo académica</span></header><main><h1>Revisión comercial de ventas</h1><p>Prueba una línea de venta y consulta su perfil para decidir qué condiciones comerciales revisar.</p><div class="grid"><section><h2>Datos de la venta</h2><label for="ej">Ejemplo simulado</label><select id="ej"><option>Refrigeradora en campaña</option><option>Lavadora en tienda</option><option>Juego de ollas en promoción</option><option>Utensilios de cocina</option></select><form id="form"><label for="venta">Venta neta sin IGV (S/)</label><input id="venta" type="number" min=".01" step=".01" required><label for="costo">Costo total de la línea (S/)</label><input id="costo" type="number" min=".01" step=".01" required><label for="desc">Descuento aplicado (%)</label><input id="desc" type="number" min="0" max="100" step=".01" required><button>Analizar venta</button></form></section><section class="result" aria-live="polite"><h2>Resultado del modelo</h2><div id="grupo" class="tag"></div><p id="perfil"></p><dl><dt>Utilidad bruta</dt><dd id="util"></dd><dt>Margen de esta venta</dt><dd id="margen"></dd><dt>Distancia al centro</dt><dd id="dist"></dd></dl><p id="alerta"></p><hr><h2>Revisión sugerida</h2><p id="accion"></p></section></div><footer>Datos simulados · Modelo WANKA-K4-20261127 · Los ejemplos representan ventas realizadas. El cálculo se ejecuta en tu navegador.</footer></main><script>const M={"version":"WANKA-K4-20261127","k":4,"features":["LogVenta","DescuentoPct","MargenPct"],"scaler_mean":[5.876579962770781,0.03769662921348315,0.25426468191426144],"scaler_scale":[1.2765484088753059,0.026325065807351628,0.08885981374439099],"centros_estandarizados":[[0.9378091978318773,-0.6722349468369091,-0.859414383082475],[-0.7975962794396646,-0.7548145331288131,0.8512459449513232],[1.1678809531458758,1.1712328765617857,-1.3100567662557072],[-0.5098091959316372,0.9771836319935018,0.4632708427659033]],"mapa_segmentos":{"0":"G2","1":"G4","2":"G1","3":"G3"},"nombres_perfiles":{"G1":"G1: importe mediano S/ 1419.53; descuento mediano 7%; margen mediano 14.1%","G2":"G2: importe mediano S/ 1440.60; descuento mediano 2%; margen mediano 16.5%","G3":"G3: importe mediano S/ 163.16; descuento mediano 7%; margen mediano 31.2%","G4":"G4: importe mediano S/ 133.08; descuento mediano 2%; margen mediano 34.2%"},"umbral_distancia":1.2643216563069752,"ajustado_con":"2024 exclusivamente","base_sha256":"d3f4ae00cfaeb10fea198c420c6b13dfb0ac4961c48200fa1b8904d363a0b9c2"},$=id=>document.getElementById(id),examples=[[1500,1320,7],[1500,1245,2],[180,126,7],[140,91,2]],profiles=['Importe alto y mayor descuento','Importe alto y menor descuento','Importe bajo y mayor descuento','Importe bajo y menor descuento'],actions=['Contrasta el costo y la autorización del descuento con ventas del mismo producto.','Compara estas condiciones con otras ventas del mismo producto para identificar prácticas que conservan utilidad.','Revisa si las unidades adicionales de la promoción justifican el descuento concedido.','Evalúa ofrecer el producto como complemento según su demanda, stock y utilidad en soles.'];function score(v,c,d){const x=[Math.log1p(v),d/100,(v-c)/v].map((n,i)=>(n-M.scaler_mean[i])/M.scaler_scale[i]);const ds=M.centros_estandarizados.map(a=>Math.hypot(...a.map((n,i)=>n-x[i])));const dist=Math.min(...ds);return [M.mapa_segmentos[ds.indexOf(dist)],dist]}function render(){const [v,c,d]=['venta','costo','desc'].map(k=>$(k).valueAsNumber),[g,t]=score(v,c,d),i=Number(g[1])-1;$('grupo').textContent=g;$('perfil').textContent=profiles[i];$('util').textContent='S/ '+(v-c).toFixed(2);$('margen').textContent=((v-c)/v*100).toFixed(2)+' %';$('dist').textContent=t.toFixed(3);$('alerta').textContent=t>M.umbral_distancia?'Línea poco habitual para el modelo. Revisa sus condiciones.':'Distancia dentro del rango habitual de referencia.';$('accion').textContent=actions[i]}function example(){examples[$('ej').selectedIndex].forEach((n,i)=>$(['venta','costo','desc'][i]).value=n);render()}$('form').onsubmit=e=>{e.preventDefault();render()};$('form').oninput=()=>{if($('form').checkValidity())render();else{for(const k of ['grupo','perfil','util','margen','dist','alerta','accion'])$(k).textContent='';$('alerta').textContent='Completa los tres valores válidos para ver el resultado.'}};$('ej').onchange=example;example()</script></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wanka Hogar · Revisión comercial</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f4f6f8;color:#182e35;font:16px/1.55 system-ui,sans-serif}
+    header{background:#103e42;color:white;padding:18px max(5vw,24px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    header strong{font-size:22px}
+    nav{display:flex;gap:14px;font-size:14px}
+    nav a{color:#cfe8e4;text-decoration:none}
+    nav a:hover{color:white;text-decoration:underline}
+    main{max-width:1050px;margin:42px auto;padding:0 22px 48px}
+    h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.06;margin:8px 0}
+    h2{font-size:22px;margin:0 0 16px}
+    h3{font-size:17px;margin:22px 0 10px}
+    p{margin:10px 0 20px}
+    .lead{max-width:46rem}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    section{border:1px solid #ccd9d9;background:white;border-radius:18px;padding:25px}
+    label{display:block;font-weight:600;margin:12px 0 4px}
+    input,select,button,.file{font:inherit;border-radius:7px;padding:9px 12px;width:100%;border:1px solid #9aaead}
+    button{background:#12645a;color:white;font-weight:700;cursor:pointer;margin-top:16px;border:0}
+    button.secondary{background:#e8f2ef;color:#103e42;border:1px solid #9aaead}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .result{background:#e3f2ec}
+    .tag{font-size:52px;font-weight:800;color:#12645a;line-height:1.1}
+    dl{display:grid;grid-template-columns:1fr auto;gap:8px}
+    dd{margin:0;font-weight:700}
+    hr{border:0;border-top:1px solid #acc9bf}
+    footer{margin-top:22px;color:#49626a;font-size:14px}
+    .hint{color:#49626a;font-size:14px;margin-top:8px}
+    .error{background:#fdecea;color:#7a1f1f;border:1px solid #e7b0b0;border-radius:10px;padding:12px 14px;margin-top:14px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+    .toolbar button{width:auto;margin-top:0}
+    .file{background:#f8fbfa}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #d5e2e0;vertical-align:top}
+    th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#49626a}
+    .table-wrap{overflow:auto;max-height:360px;border:1px solid #d5e2e0;border-radius:10px}
+    #batch{margin-top:28px}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}main{margin-top:24px}header{font-size:13px}.tag{font-size:40px}}
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Wanka Hogar</strong>
+    <nav>
+      <a href="#linea">Una línea</a>
+      <a href="#batch">Excel / K-means</a>
+    </nav>
+    <span>Huancayo · Demo académica</span>
+  </header>
+
+  <main>
+    <h1>Revisión comercial de ventas</h1>
+    <p class="lead">Prueba una línea de venta o carga un Excel compatible con la base analítica. El modelo K-means (K=4) asigna grupos G1–G4 sin reentrenar.</p>
+
+    <div class="grid" id="linea">
+      <section>
+        <h2>Datos de la venta</h2>
+        <label for="ej">Ejemplo simulado</label>
+        <select id="ej">
+          <option>Refrigeradora en campaña</option>
+          <option>Lavadora en tienda</option>
+          <option>Juego de ollas en promoción</option>
+          <option>Utensilios de cocina</option>
+        </select>
+        <form id="form">
+          <label for="venta">Venta neta sin IGV (S/)</label>
+          <input id="venta" type="number" min=".01" step=".01" required>
+          <label for="costo">Costo total de la línea (S/)</label>
+          <input id="costo" type="number" min=".01" step=".01" required>
+          <label for="desc">Descuento aplicado (%)</label>
+          <input id="desc" type="number" min="0" max="100" step=".01" required>
+          <button>Analizar venta</button>
+        </form>
+      </section>
+      <section class="result" aria-live="polite">
+        <h2>Resultado del modelo</h2>
+        <div id="grupo" class="tag"></div>
+        <p id="perfil"></p>
+        <dl>
+          <dt>Utilidad bruta</dt><dd id="util"></dd>
+          <dt>Margen de esta venta</dt><dd id="margen"></dd>
+          <dt>Distancia al centro</dt><dd id="dist"></dd>
+        </dl>
+        <p id="alerta"></p>
+        <hr>
+        <h2>Revisión sugerida</h2>
+        <p id="accion"></p>
+      </section>
+    </div>
+
+    <section id="batch">
+      <h2>Cargar Excel y asignar grupos</h2>
+      <p>Sube un <code>.xlsx</code> con líneas de venta. Se usa el modelo guardado <strong>WANKA-K4-20261127</strong> (misma lógica que <code>asignar_lineas</code> en <code>modelo.py</code>): estandariza LogVenta, DescuentoPct y MargenPct y asigna el centro G1–G4 más cercano.</p>
+
+      <label for="excel">Archivo Excel</label>
+      <input class="file" id="excel" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+
+      <div class="toolbar">
+        <button type="button" class="secondary" id="btn-sample">Descargar Excel de ejemplo</button>
+        <button type="button" id="btn-download" disabled>Descargar asignaciones CSV</button>
+        <span class="hint" id="batch-status"></span>
+      </div>
+
+      <p class="hint">Columnas mínimas: <code>IdRegistro</code>, <code>Cantidad</code>, <code>VentaNetaSinIGV</code>, <code>CostoVenta</code>, <code>DescuentoPct</code> (fracción 0–1). Si vienen <code>PrecioUnitSinIGV</code> y <code>CostoUnitSinIGV</code>, se recalculan los importes. Preferente hoja <code>Datos_400</code>. Se omiten notas de crédito y filas con <code>IncluirAnalisis ≠ 1</code>.</p>
+
+      <div id="batch-error" class="error" hidden></div>
+
+      <div id="batch-results" hidden>
+        <p id="batch-meta" class="hint"></p>
+
+        <h3>Resumen por grupo</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Grupo</th><th>Líneas</th><th>Venta</th><th>Utilidad bruta</th><th>Margen pond.</th><th>Distancia alta</th>
+              </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+          </table>
+        </div>
+
+        <h3>Centros del modelo (escala original)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Grupo</th><th>Venta mediana equiv. (expm1 LogVenta)</th><th>Descuento</th><th>Margen</th>
+              </tr>
+            </thead>
+            <tbody id="centros-body"></tbody>
+          </table>
+        </div>
+
+        <h3>Asignaciones</h3>
+        <p id="assign-note" class="hint"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>IdRegistro</th><th>Grupo</th><th>Venta</th><th>Desc.</th><th>Margen</th><th>Distancia</th><th>Alta</th>
+              </tr>
+            </thead>
+            <tbody id="assign-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Datos simulados · Modelo WANKA-K4-20261127 · Agrupa líneas de venta positivas, no clientes ni pronóstico.
+      El cálculo se ejecuta en tu navegador. Abrir <code>index.html</code> localmente o servir la carpeta con cualquier servidor estático.
+    </footer>
+  </main>
+
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
