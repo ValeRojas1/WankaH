@@ -72,6 +72,7 @@ function renderSingle() {
   const i = Number(g[1]) - 1;
   $("grupo").textContent = g;
   $("perfil").textContent = profiles[i];
+  $("costo-total").textContent = "S/ " + c.toFixed(2);
   $("util").textContent = "S/ " + (v - c).toFixed(2);
   $("margen").textContent = (((v - c) / v) * 100).toFixed(2) + " %";
   $("dist").textContent = t.toFixed(3);
@@ -364,7 +365,7 @@ function init() {
   $("form").oninput = () => {
     if ($("form").checkValidity()) renderSingle();
     else {
-      for (const k of ["grupo", "perfil", "util", "margen", "dist", "alerta", "accion"]) $(k).textContent = "";
+      for (const k of ["grupo", "perfil", "costo-total", "util", "margen", "dist", "alerta", "accion"]) $(k).textContent = "";
       $("alerta").textContent = "Completa los tres valores válidos para ver el resultado.";
     }
   };
