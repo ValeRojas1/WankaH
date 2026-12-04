@@ -45,7 +45,7 @@ Hay un Excel de ejemplo en `samples/Wanka_Hogar_Base_Analitica_400.xlsx`.
 | `Cantidad` | Unidades (&gt; 0 para entrar al modelo) |
 | `VentaNetaSinIGV` | Venta neta sin IGV, ya con descuento |
 | `CostoVenta` | Costo total de la línea (&gt; 0) |
-| `DescuentoPct` | Descuento en **fracción** (0.07 = 7 %). Si el valor está entre 1 y 100 se interpreta como porcentaje |
+| `DescuentoPct` | Descuento en **fracción** entre 0 y 1 (0.07 = 7 %). Valores como `7` se rechazan con mensaje de corrección antes de calcular |
 
 **Opcionales / base analítica completa:**
 
@@ -53,7 +53,8 @@ Hay un Excel de ejemplo en `samples/Wanka_Hogar_Base_Analitica_400.xlsx`.
 | --- | --- |
 | `PrecioUnitSinIGV`, `CostoUnitSinIGV` | Si están, se recalculan venta neta y costo como en `datos_base.py` |
 | `IncluirAnalisis` | Solo se asignan filas con valor `1` |
-| `Categoria`, `Anio`, `Canal` | Se conservan en el CSV de salida |
+| `Categoria`, `Anio`, `Canal` | Se conservan en el CSV de salida; `Anio` define `PeriodoModelo` (`Desarrollo 2024` / `Contraste 2025`) |
+| `LogVenta`, `PeriodoModelo` | Se calculan y se incluyen en el CSV de asignaciones |
 
 Se omiten notas de crédito / líneas no positivas. G1–G4 son **líneas de venta**, no segmentos de cliente. `DistanciaAlta` marca revisión descriptiva (umbral p95 de 2024), no fraude.
 

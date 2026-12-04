@@ -134,13 +134,30 @@ const UNIT_COLS = ["Cantidad", "PrecioUnitSinIGV", "CostoUnitSinIGV", "Descuento
 
 let lastAssignments = [];
 
+function periodoFromAnio(anio) {
+  const a = num(anio);
+  if (a === 2024) return "Desarrollo 2024";
+  if (a === 2025) return "Contraste 2025";
+  if (Number.isFinite(a)) return String(Math.trunc(a));
+  const s = anio == null ? "" : String(anio).trim();
+  return s;
+}
+
+function formatDescuentoHint(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return String(valor);
+  const asPct = Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+  const frac = String(n / 100).replace(".", ",");
+  return `para ${asPct} %, escribe ${frac}`;
+}
+
 function scoreLine(ventaNeta, costoVenta, descuentoFrac) {
   const raw = [Math.log1p(ventaNeta), descuentoFrac, (ventaNeta - costoVenta) / ventaNeta];
   const x = raw.map((n, i) => (n - M.scaler_mean[i]) / M.scaler_scale[i]);
   const ds = M.centros_estandarizados.map((a) => Math.hypot(...a.map((n, i) => n - x[i])));
   const dist = Math.min(...ds);
   const grupo = M.mapa_segmentos[ds.indexOf(dist)];
-  return { grupo, dist, margenPct: raw[2], utilidad: ventaNeta - costoVenta };
+  return { grupo, dist, margenPct: raw[2], utilidad: ventaNeta - costoVenta, logVenta: raw[0] };
 }
 
 function score(v, c, dPct) {
@@ -216,8 +233,11 @@ function prepareRows(rawRows) {
 
   const prepared = [];
   const skipped = { vacias: 0, excluidas: 0, invalidas: 0, notas: 0 };
+  const descuentoErrors = [];
 
-  for (const row of rawRows) {
+  for (let i = 0; i < rawRows.length; i++) {
+    const row = rawRows[i];
+    const excelRow = i + 2; // fila 1 = encabezados
     const id = row.IdRegistro;
     if (id == null || String(id).trim() === "") {
       skipped.vacias++;
@@ -233,6 +253,22 @@ function prepareRows(rawRows) {
     let ventaNeta = hasMin ? num(row.VentaNetaSinIGV) : NaN;
     let costoVenta = hasMin ? num(row.CostoVenta) : NaN;
 
+    // Validar DescuentoPct (fracción 0–1) antes de recalcular o puntuar.
+    if (!Number.isFinite(descuento)) {
+      skipped.invalidas++;
+      continue;
+    }
+    if (!(descuento >= 0 && descuento <= 1)) {
+      if (descuento > 1 && descuento <= 100) {
+        descuentoErrors.push(`Fila ${excelRow}: ${formatDescuentoHint(descuento)}`);
+      } else {
+        descuentoErrors.push(
+          `Fila ${excelRow}: DescuentoPct debe estar entre 0 y 1 (fracción). Valor: ${descuento}`
+        );
+      }
+      continue;
+    }
+
     if (hasUnits) {
       const precio = num(row.PrecioUnitSinIGV);
       const costoU = num(row.CostoUnitSinIGV);
@@ -244,12 +280,7 @@ function prepareRows(rawRows) {
       }
     }
 
-    if (![cantidad, ventaNeta, costoVenta, descuento].every(Number.isFinite)) {
-      skipped.invalidas++;
-      continue;
-    }
-    if (descuento > 1 && descuento <= 100) descuento = descuento / 100;
-    if (!(descuento >= 0 && descuento <= 1)) {
+    if (![cantidad, ventaNeta, costoVenta].every(Number.isFinite)) {
       skipped.invalidas++;
       continue;
     }
@@ -265,18 +296,34 @@ function prepareRows(rawRows) {
       VentaNetaSinIGV: ventaNeta,
       CostoVenta: costoVenta,
       DescuentoPct: descuento,
+      LogVenta: scored.logVenta,
       MargenBruto: scored.utilidad,
       MargenPct: scored.margenPct,
       Segmento: scored.grupo,
       Perfil: M.nombres_perfiles[scored.grupo],
       DistanciaCentro: scored.dist,
       DistanciaAlta: scored.dist > M.umbral_distancia ? 1 : 0,
+      PeriodoModelo: periodoFromAnio(row.Anio),
       VersionModelo: M.version,
       KModelo: M.k,
       Categoria: row.Categoria ?? "",
       Anio: row.Anio ?? "",
       Canal: row.Canal ?? "",
     });
+  }
+
+  if (descuentoErrors.length) {
+    const maxShow = 12;
+    const shown = descuentoErrors.slice(0, maxShow);
+    const more =
+      descuentoErrors.length > maxShow
+        ? `\n… y ${descuentoErrors.length - maxShow} fila(s) más con DescuentoPct inválido.`
+        : "";
+    throw new Error(
+      "DescuentoPct debe ser una fracción entre 0 y 1 (ej. 0,07 = 7 %). Corrígelo antes de calcular:\n" +
+        shown.join("\n") +
+        more
+    );
   }
 
   const ids = prepared.map((r) => r.IdRegistro);
@@ -371,9 +418,58 @@ function renderBatch(result, meta) {
       ? `Mostrando 50 de ${result.prepared.length} asignaciones. Descarga el CSV para el detalle completo.`
       : `${result.prepared.length} asignaciones.`;
 
+  const review = result.prepared.filter((r) => r.DistanciaAlta);
+  $("btn-review").disabled = false;
+  $("btn-review").textContent =
+    review.length > 0
+      ? `Ver líneas para revisar (${review.length})`
+      : "Ver líneas para revisar (0)";
+  $("review-panel").hidden = true;
+  $("review-body").innerHTML = "";
+  $("review-note").textContent = "";
+
   $("batch-results").hidden = false;
   $("batch-error").hidden = true;
   $("btn-download").disabled = false;
+}
+
+function reviewReason(r) {
+  const periodo = r.PeriodoModelo ? ` · ${r.PeriodoModelo}` : "";
+  return `Distancia alta (${r.DistanciaCentro.toFixed(3)} > umbral ${M.umbral_distancia.toFixed(3)})${periodo}`;
+}
+
+function showReviewLines() {
+  if (!lastAssignments.length) return;
+  const review = lastAssignments.filter((r) => r.DistanciaAlta);
+  $("review-panel").hidden = false;
+  if (!review.length) {
+    $("review-note").textContent =
+      `No hay líneas con DistanciaAlta en las ${lastAssignments.length} asignaciones (umbral ${M.umbral_distancia.toFixed(3)}).`;
+    $("review-body").innerHTML = "";
+    return;
+  }
+  const byPeriod = {};
+  for (const r of review) {
+    const key = r.PeriodoModelo || "(sin periodo)";
+    byPeriod[key] = (byPeriod[key] || 0) + 1;
+  }
+  const periodSummary = Object.entries(byPeriod)
+    .map(([k, n]) => `${k}: ${n}`)
+    .join(" · ");
+  $("review-note").textContent =
+    `${review.length} línea(s) para revisar en todo el archivo (${lastAssignments.length} asignadas). ${periodSummary}.`;
+  $("review-body").innerHTML = review
+    .map(
+      (r) => `<tr>
+      <td>${r.IdRegistro}</td>
+      <td>${r.Segmento}</td>
+      <td>${fmtMoney(r.VentaNetaSinIGV)}</td>
+      <td>${fmtPct(r.MargenPct)}</td>
+      <td>${reviewReason(r)}</td>
+    </tr>`
+    )
+    .join("");
+  $("review-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function showBatchError(msg) {
@@ -381,6 +477,8 @@ function showBatchError(msg) {
   $("batch-error").textContent = msg;
   $("batch-results").hidden = true;
   $("btn-download").disabled = true;
+  if ($("btn-review")) $("btn-review").disabled = true;
+  if ($("review-panel")) $("review-panel").hidden = true;
   lastAssignments = [];
 }
 
@@ -392,12 +490,14 @@ function downloadCsv() {
     "VentaNetaSinIGV",
     "CostoVenta",
     "DescuentoPct",
+    "LogVenta",
     "MargenBruto",
     "MargenPct",
     "Segmento",
     "Perfil",
     "DistanciaCentro",
     "DistanciaAlta",
+    "PeriodoModelo",
     "VersionModelo",
     "KModelo",
     "Categoria",
@@ -444,7 +544,6 @@ function renderDashboards() {
   const groups = ["G1", "G2", "G3", "G4"];
   const maxN = Math.max(...groups.map((g) => DASH.grupos[g].n));
   const maxUtil = Math.max(...groups.map((g) => DASH.grupos[g].util));
-  const maxSil = Math.max(...DASH.kCompare.flatMap((r) => [r.sil2024, r.sil2025]));
 
   $("dash-kpis").innerHTML = [
     ["Líneas en el modelo", String(DASH.lineas), `${DASH.desarrollo} · 2024 · ${DASH.contraste} · 2025`],
@@ -481,12 +580,12 @@ function renderDashboards() {
     .map((g) => {
       const d = DASH.grupos[g];
       const w = (d.util / maxUtil) * 100;
-      return `<div class="bar-row">
+      return `<div class="bar-row bar-row-util">
         <div class="name">${g}</div>
         <div class="bar-track"><div class="bar-fill ${g.toLowerCase()}" style="width:${w}%"></div></div>
-        <div class="val">${fmtPct(d.margenPond)}</div>
+        <div class="val">${fmtMoney(d.util)}</div>
       </div>
-      <p class="hint" style="margin:0 0 8px 62px">${fmtMoney(d.util)} utilidad · ${fmtMoney(d.venta)} venta</p>`;
+      <p class="hint margen-pond-label">Margen ponderado: ${fmtPct(d.margenPond)}</p>`;
     })
     .join("");
 
@@ -520,25 +619,8 @@ function renderDashboards() {
     })
     .join("");
 
-  $("dash-k").innerHTML = DASH.kCompare
-    .map((r) => {
-      const w24 = (r.sil2024 / maxSil) * 100;
-      const w25 = (r.sil2025 / maxSil) * 100;
-      const mark = r.k === 4 ? " · principal" : r.k === 2 ? " · referencia" : "";
-      return `<div class="bar-row">
-        <div class="name">k=${r.k}</div>
-        <div class="bar-track" style="display:flex;height:16px;background:transparent;gap:3px;overflow:visible">
-          <div style="flex:1;background:#e8f0ee;border-radius:999px;overflow:hidden;height:16px">
-            <div class="seg y2024" style="width:${w24}%;height:100%"></div>
-          </div>
-          <div style="flex:1;background:#e8f0ee;border-radius:999px;overflow:hidden;height:16px">
-            <div class="seg y2025" style="width:${w25}%;height:100%"></div>
-          </div>
-        </div>
-        <div class="val">${r.sil2024.toFixed(2)}${mark ? "*" : ""}</div>
-      </div>`;
-    })
-    .join("");
+  // Para exposición: se oculta el gráfico de barras de k; queda solo la tabla.
+  if ($("dash-k")) $("dash-k").innerHTML = "";
 
   $("dash-k-table").innerHTML = DASH.kCompare
     .map(
@@ -573,6 +655,7 @@ function init() {
     handleExcel(file);
   });
   $("btn-download").addEventListener("click", downloadCsv);
+  $("btn-review").addEventListener("click", showReviewLines);
   $("btn-sample").addEventListener("click", () => {
     window.location.href = "samples/Wanka_Hogar_Base_Analitica_400.xlsx";
   });
