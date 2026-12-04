@@ -32,7 +32,9 @@
     hr{border:0;border-top:1px solid #acc9bf}
     footer{margin-top:22px;color:#49626a;font-size:14px}
     .hint{color:#49626a;font-size:14px;margin-top:8px}
-    .error{background:#fdecea;color:#7a1f1f;border:1px solid #e7b0b0;border-radius:10px;padding:12px 14px;margin-top:14px}
+    .error{background:#fdecea;color:#7a1f1f;border:1px solid #e7b0b0;border-radius:10px;padding:12px 14px;margin-top:14px;white-space:pre-wrap}
+    .bar-row-util{grid-template-columns:52px 1fr 110px}
+    .margen-pond-label{margin:0 0 10px 62px}
     .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
     .toolbar button{width:auto;margin-top:0}
     .file{background:#f8fbfa}
@@ -134,10 +136,11 @@
       <div class="toolbar">
         <button type="button" class="secondary" id="btn-sample">Descargar Excel de ejemplo</button>
         <button type="button" id="btn-download" disabled>Descargar asignaciones CSV</button>
+        <button type="button" class="secondary" id="btn-review" disabled>Ver líneas para revisar</button>
         <span class="hint" id="batch-status"></span>
       </div>
 
-      <p class="hint">Columnas mínimas: <code>IdRegistro</code>, <code>Cantidad</code>, <code>VentaNetaSinIGV</code>, <code>CostoVenta</code>, <code>DescuentoPct</code> (fracción 0–1). Si vienen <code>PrecioUnitSinIGV</code> y <code>CostoUnitSinIGV</code>, se recalculan los importes. Preferente hoja <code>Datos_400</code>. Se omiten notas de crédito y filas con <code>IncluirAnalisis ≠ 1</code>.</p>
+      <p class="hint">Columnas mínimas: <code>IdRegistro</code>, <code>Cantidad</code>, <code>VentaNetaSinIGV</code>, <code>CostoVenta</code>, <code>DescuentoPct</code> (fracción <strong>0–1</strong>; ej. 0,07 = 7 %). Si ponen 7, la carga se detiene con un mensaje de corrección. Si vienen <code>PrecioUnitSinIGV</code> y <code>CostoUnitSinIGV</code>, se recalculan los importes. Preferente hoja <code>Datos_400</code>. Se omiten notas de crédito y filas con <code>IncluirAnalisis ≠ 1</code>.</p>
 
       <div id="batch-error" class="error" hidden></div>
 
@@ -180,6 +183,21 @@
             <tbody id="assign-body"></tbody>
           </table>
         </div>
+
+        <div id="review-panel" hidden>
+          <h3>Líneas para revisar</h3>
+          <p id="review-note" class="hint"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Id</th><th>Grupo</th><th>Importe</th><th>Margen</th><th>Motivo</th>
+                </tr>
+              </thead>
+              <tbody id="review-body"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -200,8 +218,8 @@
           </div>
         </div>
         <div>
-          <h3>Utilidad bruta y margen ponderado</h3>
-          <p class="hint" style="margin-top:0">Suma de utilidad y margen = utilidad / venta por grupo (384 líneas).</p>
+          <h3>Utilidad bruta por grupo (S/) · 2024–2025</h3>
+          <p class="hint" style="margin-top:0">Barra = utilidad bruta en soles; debajo, margen ponderado por grupo (384 líneas).</p>
           <div class="bars" id="dash-margen"></div>
         </div>
       </div>
@@ -227,13 +245,9 @@
         </div>
         <div>
           <h3>Comparación de k</h3>
-          <p class="hint" style="margin-top:0">Silueta 2024 vs 2025. K=4 es el principal exploratorio; K=2 conserva la mayor silueta de desarrollo.</p>
-          <div class="bars" id="dash-k"></div>
-          <div class="legend">
-            <span><i class="swatch" style="background:#103e42"></i>Silueta 2024</span>
-            <span><i class="swatch" style="background:#3d8a72"></i>Silueta 2025</span>
-          </div>
-          <div class="table-wrap" style="max-height:220px;margin-top:14px">
+          <p class="hint" style="margin-top:0">Silueta 2024 y 2025 por k. K=4 es el principal exploratorio; K=2 conserva la mayor silueta de desarrollo.</p>
+          <div class="bars" id="dash-k" hidden aria-hidden="true"></div>
+          <div class="table-wrap" style="max-height:280px;margin-top:4px">
             <table>
               <thead>
                 <tr>
