@@ -165,6 +165,19 @@ function score(v, c, dPct) {
   return [r.grupo, r.dist];
 }
 
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function pulseResultPanel() {
+  const panel = document.querySelector(".result");
+  if (!panel || prefersReducedMotion()) return;
+  panel.classList.remove("is-updating");
+  // Restart CSS animation
+  void panel.offsetWidth;
+  panel.classList.add("is-updating");
+}
+
 function renderSingle() {
   const [v, c, d] = ["venta", "costo", "desc"].map((k) => $(k).valueAsNumber);
   const [g, t] = score(v, c, d);
@@ -180,6 +193,7 @@ function renderSingle() {
       ? "Línea poco habitual para el modelo. Revisa sus condiciones."
       : "Distancia dentro del rango habitual de referencia.";
   $("accion").textContent = actions[i];
+  pulseResultPanel();
 }
 
 function example() {
@@ -672,6 +686,26 @@ function renderRecommendations(assignments) {
       <li>¿Corresponde un piloto acotado (categoría o canal) antes de una regla general?</li>
       <li>Registrar la decisión y el responsable; el modelo no ejecuta cambios ni prueba causalidad.</li>
     </ul>`;
+
+  staggerRecommendationCards();
+}
+
+function staggerRecommendationCards() {
+  const cards = document.querySelectorAll("#rec-list .rec-card");
+  const decision = $("rec-decision");
+  if (prefersReducedMotion()) {
+    cards.forEach((c) => c.classList.add("is-in"));
+    if (decision) decision.classList.add("is-in");
+    return;
+  }
+  cards.forEach((card, i) => {
+    card.classList.remove("is-in");
+    window.setTimeout(() => card.classList.add("is-in"), 70 + i * 90);
+  });
+  if (decision) {
+    decision.classList.remove("is-in");
+    window.setTimeout(() => decision.classList.add("is-in"), 120 + cards.length * 90);
+  }
 }
 
 function showReviewLines() {
@@ -762,17 +796,26 @@ async function handleExcel(file) {
     showBatchError("No se cargó la librería de Excel (vendor/xlsx.full.min.js).");
     return;
   }
+  const batch = $("batch");
+  batch.classList.add("batch-loading");
   $("batch-status").textContent = "Leyendo " + file.name + "…";
+  $("batch-status").classList.remove("status-ready");
   try {
+    // Breve pausa visual para que el estado de carga se perciba en archivos pequeños
+    await new Promise((r) => setTimeout(r, prefersReducedMotion() ? 0 : 280));
     const buf = await file.arrayBuffer();
     const workbook = XLSX.read(buf, { type: "array", cellDates: true });
     const { name, rows } = sheetToObjects(workbook);
     const result = prepareRows(rows);
     renderBatch(result, { sheet: name, file: file.name });
     $("batch-status").textContent = "Listo · modelo " + M.version;
+    $("batch-status").classList.add("status-ready");
   } catch (err) {
     showBatchError(err.message || String(err));
     $("batch-status").textContent = "";
+    $("batch-status").classList.remove("status-ready");
+  } finally {
+    batch.classList.remove("batch-loading");
   }
 }
 
@@ -872,6 +915,112 @@ function renderDashboards() {
     .join("");
 }
 
+function setupRevealOnScroll() {
+  const nodes = document.querySelectorAll(".reveal");
+  if (!nodes.length) return;
+  if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+    nodes.forEach((n) => n.classList.add("is-visible"));
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("is-visible");
+        io.unobserve(entry.target);
+      }
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+  );
+  nodes.forEach((n) => io.observe(n));
+}
+
+function setupBarAnimations() {
+  const bars = document.querySelectorAll("#dashboards .bars");
+  if (!bars.length) return;
+  if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+    bars.forEach((b) => b.classList.add("is-animated"));
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("is-animated");
+        io.unobserve(entry.target);
+      }
+    },
+    { threshold: 0.25 }
+  );
+  bars.forEach((b) => io.observe(b));
+}
+
+function setupStickyHeader() {
+  const header = document.querySelector("header");
+  if (!header) return;
+  const onScroll = () => {
+    header.classList.toggle("is-scrolled", window.scrollY > 12);
+  };
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+}
+
+function setupNavHighlight() {
+  const links = Array.from(document.querySelectorAll("nav a[href^='#']"));
+  const sections = links
+    .map((a) => document.querySelector(a.getAttribute("href")))
+    .filter(Boolean);
+  if (!links.length || !sections.length) return;
+
+  const setActive = (id) => {
+    links.forEach((a) => {
+      a.classList.toggle("active", a.getAttribute("href") === `#${id}`);
+    });
+  };
+
+  links.forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const href = a.getAttribute("href");
+      const target = document.querySelector(href);
+      if (!target) return;
+      e.preventDefault();
+      const top = target.getBoundingClientRect().top + window.scrollY - 72;
+      window.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      history.replaceState(null, "", href);
+      setActive(target.id);
+    });
+  });
+
+  if (!("IntersectionObserver" in window)) {
+    setActive(sections[0].id);
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((en) => en.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible && visible.target.id) setActive(visible.target.id);
+    },
+    { rootMargin: "-20% 0px -55% 0px", threshold: [0.15, 0.35, 0.55] }
+  );
+  sections.forEach((s) => io.observe(s));
+}
+
+function setupFileInteractions() {
+  const input = $("excel");
+  if (!input) return;
+  ["dragenter", "dragover"].forEach((ev) =>
+    input.addEventListener(ev, (e) => {
+      e.preventDefault();
+      input.classList.add("is-dragover");
+    })
+  );
+  ["dragleave", "drop", "change"].forEach((ev) =>
+    input.addEventListener(ev, () => input.classList.remove("is-dragover"))
+  );
+}
+
 function init() {
   $("form").onsubmit = (e) => {
     e.preventDefault();
@@ -899,6 +1048,11 @@ function init() {
 
   renderDashboards();
   renderRecommendations([]);
+  setupRevealOnScroll();
+  setupBarAnimations();
+  setupStickyHeader();
+  setupNavHighlight();
+  setupFileInteractions();
 }
 
 document.addEventListener("DOMContentLoaded", init);
