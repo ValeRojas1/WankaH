@@ -70,6 +70,29 @@
     .profile-card dt{color:#49626a}.profile-card dd{margin:0;font-weight:700}
     .note{font-size:13px;color:#49626a;margin-top:14px}
     nav a.active{color:white;text-decoration:underline}
+    #recomendaciones{margin-top:28px}
+    .rec-banner{background:#eef6f3;border:1px solid #b7d4cb;border-radius:12px;padding:14px 16px;margin:0 0 18px;font-size:14px;color:#2a4a50}
+    .rec-banner strong{color:#103e42}
+    .rec-empty{padding:18px;border:1px dashed #9aaead;border-radius:12px;background:#f8fbfa;color:#49626a}
+    .rec-list{display:flex;flex-direction:column;gap:14px;margin:0}
+    .rec-card{border:1px solid #d5e2e0;border-radius:14px;padding:16px 18px;background:#f8fbfa}
+    .rec-card.priority-alta{border-left:4px solid #b45309}
+    .rec-card.priority-media{border-left:4px solid #12645a}
+    .rec-card.priority-baja{border-left:4px solid #7aa68f}
+    .rec-meta{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 8px;font-size:13px;color:#49626a}
+    .rec-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#e3f2ec;color:#12645a}
+    .rec-badge.alta{background:#fef3c7;color:#92400e}
+    .rec-badge.media{background:#e3f2ec;color:#0f5c66}
+    .rec-badge.baja{background:#eef2f1;color:#49626a}
+    .rec-card h3{margin:0 0 8px;font-size:17px;color:#103e42}
+    .rec-card p{margin:0 0 8px}
+    .rec-card ul{margin:6px 0 0;padding-left:1.2em}
+    .rec-card li{margin:4px 0}
+    .rec-evidence{font-size:13px;color:#49626a;margin-top:10px;padding-top:10px;border-top:1px solid #d5e2e0}
+    .rec-decision{margin-top:20px;padding:16px 18px;border-radius:14px;background:#103e42;color:#e8f2ef}
+    .rec-decision h3{margin:0 0 8px;color:white;font-size:17px}
+    .rec-decision p,.rec-decision li{color:#cfe8e4}
+    .rec-decision ul{margin:8px 0 0;padding-left:1.2em}
     @media(max-width:900px){.dash-kpis,.profile-grid,.dash-grid{grid-template-columns:1fr 1fr}}
     @media(max-width:700px){.grid,.dash-kpis,.profile-grid,.dash-grid{grid-template-columns:1fr}main{margin-top:24px}header{font-size:13px}.tag{font-size:40px}}
   </style>
@@ -80,6 +103,7 @@
     <nav>
       <a href="#linea">Una línea</a>
       <a href="#batch">Excel / K-means</a>
+      <a href="#recomendaciones">Recomendaciones</a>
       <a href="#dashboards">Dashboards</a>
     </nav>
     <span>Huancayo · Demo académica</span>
@@ -87,7 +111,7 @@
 
   <main>
     <h1>Revisión comercial de ventas</h1>
-    <p class="lead">Prueba una línea de venta, carga un Excel compatible o revisa los <a href="#dashboards">dashboards</a> del modelo K-means (K=4) con los resultados entregados.</p>
+    <p class="lead">Prueba una línea de venta, carga un Excel compatible, revisa <a href="#recomendaciones">recomendaciones</a> para dirección sobre ventas atípicas o consulta los <a href="#dashboards">dashboards</a> del modelo K-means (K=4).</p>
 
     <div class="grid" id="linea">
       <section>
@@ -197,7 +221,27 @@
               <tbody id="review-body"></tbody>
             </table>
           </div>
+          <p class="hint" style="margin-top:12px">Cuando termines de revisar la tabla, abre <a href="#recomendaciones">Recomendaciones</a> para ver propuestas orientadas a dirección.</p>
         </div>
+      </div>
+    </section>
+
+    <section id="recomendaciones">
+      <h2>Recomendaciones para dirección</h2>
+      <p class="lead" style="margin-top:0">Asistente de revisión comercial basado en las líneas con <strong>DistanciaAlta</strong> y en los perfiles G1–G4 del modelo. Las propuestas son orientativas: la decisión final la toma la dirección.</p>
+
+      <div class="rec-banner">
+        <strong>Cómo usarlo.</strong> Carga un Excel en <a href="#batch">Excel / K-means</a>. El asistente analiza solo las ventas marcadas para revisar (distancia al centro &gt; umbral p95 de 2024), prioriza hallazgos y sugiere acciones. No sustituye políticas comerciales ni auditoría.
+      </div>
+
+      <div id="rec-empty" class="rec-empty">
+        Aún no hay un lote cargado. Sube un Excel compatible para generar recomendaciones a partir de las líneas con distancia alta.
+      </div>
+
+      <div id="rec-content" hidden>
+        <p id="rec-meta" class="hint"></p>
+        <div class="rec-list" id="rec-list"></div>
+        <div class="rec-decision" id="rec-decision"></div>
       </div>
     </section>
 
@@ -265,6 +309,7 @@
 
     <footer>
       Datos simulados · Modelo WANKA-K4-20261127 · Agrupa líneas de venta positivas, no clientes ni pronóstico.
+      Las recomendaciones son orientativas para dirección; no sustituyen la decisión gerencial.
       El cálculo se ejecuta en tu navegador. Abrir <code>index.html</code> localmente o servir la carpeta con cualquier servidor estático.
     </footer>
   </main>

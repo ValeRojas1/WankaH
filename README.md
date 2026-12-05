@@ -4,9 +4,10 @@ Demo web del proyecto académico de Inteligencia de Negocios de Comercial Wanka 
 
 1. Analizar **una línea** de venta (importe, costo, descuento) y ver su grupo G1–G4.
 2. **Cargar un Excel** compatible con la base analítica y obtener asignaciones K-means (K=4) con resumen, centros y descarga CSV.
-3. Revisar la pestaña **Dashboards** con la distribución G1–G4, perfiles/centros, margen-utilidad y comparación de k del entregable `WANKA-K4-20261127`.
+3. Revisar **Recomendaciones** para dirección: el asistente prioriza hallazgos sobre líneas con `DistanciaAlta` y propone acciones orientativas (la decisión final la toma la gerencia).
+4. Revisar la pestaña **Dashboards** con la distribución G1–G4, perfiles/centros, margen-utilidad y comparación de k del entregable `WANKA-K4-20261127`.
 
-El modelo es el entrenado `WANKA-K4-20261127` (parámetros equivalentes a `modelo_entrenado.joblib` / `asignar_lineas` en `modelo.py`). No reentrena: solo asigna grupos.
+El modelo es el entrenado `WANKA-K4-20261127` (parámetros equivalentes a `modelo_entrenado.joblib` / `asignar_lineas` en `modelo.py`). No reentrena: solo asigna grupos. Las recomendaciones son un asistente de reglas transparentes sobre esos resultados, no un LLM externo ni una decisión automática.
 
 ## Ejecutar localmente
 
@@ -62,6 +63,7 @@ Se omiten notas de crédito / líneas no positivas. G1–G4 son **líneas de ven
 
 - Una línea: `score` estandariza `log1p(venta)`, descuento y margen, y elige el centro más cercano.
 - Excel: misma lógica por fila (`app.js` → `scoreLine` / `prepareRows`), alineada con el pipeline StandardScaler + KMeans del joblib.
+- Recomendaciones: tras cargar el Excel, `buildRecommendations` analiza `DistanciaAlta` por grupo, categoría y periodo, y arma propuestas priorizadas para dirección (`app.js` → `renderRecommendations`).
 - Librería de lectura: `vendor/xlsx.full.min.js` (SheetJS).
 
 ## Estructura
