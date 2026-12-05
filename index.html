@@ -159,6 +159,42 @@
     .rec-decision p,.rec-decision li{color:#cfe8e4}
     .rec-decision ul{margin:8px 0 0;padding-left:1.2em}
 
+    .counters-banner{background:#eef6f3;border:1px solid #b7d4cb;border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:14px}
+    .persist-note{font-size:13px;color:var(--muted);background:#f8fbfa;border:1px dashed #9aaead;border-radius:10px;padding:10px 12px;margin:12px 0 0}
+    .catmin-panel{margin-top:18px;padding-top:8px;border-top:1px solid var(--line-soft)}
+    .catmin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+    .catmin-item{font-size:13px;font-weight:600}
+    .catmin-item input{margin-top:4px}
+    .motivo-chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;margin:2px 2px 2px 0;line-height:1.3}
+    .motivo-chip.modelo{background:#fef3c7;color:#92400e}
+    .motivo-chip.margen{background:#fde8e8;color:#7a1f1f}
+    .motivo-chip.neutro{background:#eef2f1;color:var(--muted)}
+    .estado-pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px}
+    .estado-ok{background:#e3f2ec;color:#0f5c66}
+    .estado-pend{background:#f3f4f6;color:#49626a}
+    button.btn-row{width:auto;margin:0;padding:6px 10px;font-size:13px}
+    .modal[hidden]{display:none !important}
+    .modal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px}
+    .modal-backdrop{position:absolute;inset:0;background:rgba(16,62,66,.45)}
+    .modal-card{position:relative;z-index:1;background:var(--surface);border-radius:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(16,62,66,.28);animation:fadeSlideIn var(--dur) var(--ease)}
+    .modal-card h2{margin:0 0 12px}
+    .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:0 0 14px}
+    .modal-grid dt{color:var(--muted);font-size:13px}
+    .modal-grid dd{margin:0;font-weight:700}
+    .motivo-block{border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;margin:0 0 8px;background:#f8fbfa}
+    .motivo-block.neutro{opacity:.85}
+    .motivo-block p{margin:4px 0 0;font-size:14px}
+    .pilot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+    .pilot-card{border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px;background:#f8fbfa}
+    .pilot-card h3{margin:0 0 8px;font-size:15px;color:var(--brand-deep)}
+    .pilot-value{font-size:18px;font-weight:800;color:var(--brand);margin:0 0 6px}
+    .pilot-insufficient{background:#fdecea;border:1px solid #e7b0b0;border-radius:12px;padding:14px 16px;color:#7a1f1f}
+    .pilot-dates{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin:12px 0}
+    .pilot-dates label{margin:0}
+    .pilot-dates button{margin:0;width:auto}
+    #piloto{margin-top:28px}
+    #review-modal[hidden],#catmin-panel[hidden],#pilot-content[hidden],#counters-banner[hidden]{display:none !important}
+
     /* Reveal on scroll */
     .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out)}
     .reveal.is-visible{opacity:1;transform:none}
@@ -184,8 +220,8 @@
 
     .status-ready{color:var(--brand);font-weight:600;animation:fadeSlideIn var(--dur) var(--ease)}
 
-    @media(max-width:900px){.dash-kpis,.profile-grid,.dash-grid{grid-template-columns:1fr 1fr}}
-    @media(max-width:700px){.grid,.dash-kpis,.profile-grid,.dash-grid{grid-template-columns:1fr}main{margin-top:24px}header{font-size:13px}.tag{font-size:40px}}
+    @media(max-width:900px){.dash-kpis,.profile-grid,.dash-grid,.pilot-grid{grid-template-columns:1fr 1fr}.pilot-dates{grid-template-columns:1fr 1fr}}
+    @media(max-width:700px){.grid,.dash-kpis,.profile-grid,.dash-grid,.pilot-grid,.modal-grid,.pilot-dates{grid-template-columns:1fr}main{margin-top:24px}header{font-size:13px}.tag{font-size:40px}}
     @media(prefers-reduced-motion:reduce){
       html{scroll-behavior:auto}
       *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
@@ -201,6 +237,7 @@
       <a href="#linea">Una línea</a>
       <a href="#batch">Excel / K-means</a>
       <a href="#recomendaciones">Recomendaciones</a>
+      <a href="#piloto">Piloto</a>
       <a href="#dashboards">Dashboards</a>
     </nav>
     <span>Huancayo · Demo académica</span>
@@ -208,7 +245,7 @@
 
   <main>
     <h1>Revisión comercial de ventas</h1>
-    <p class="lead">Prueba una línea de venta, carga un Excel compatible, revisa <a href="#recomendaciones">recomendaciones</a> para dirección sobre ventas atípicas o consulta los <a href="#dashboards">dashboards</a> del modelo K-means (K=4).</p>
+    <p class="lead">Prueba una línea de venta, carga un Excel compatible, documenta la decisión comercial, revisa <a href="#recomendaciones">recomendaciones</a> y el <a href="#piloto">seguimiento del piloto</a> en Huancayo, o consulta los <a href="#dashboards">dashboards</a> del modelo K-means (K=4).</p>
 
     <div class="grid reveal" id="linea">
       <section>
@@ -255,13 +292,16 @@
       <input class="file" id="excel" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
 
       <div class="toolbar">
-        <button type="button" class="secondary" id="btn-sample">Descargar Excel de ejemplo</button>
+        <button type="button" class="secondary" id="btn-sample">Excel base 400</button>
+        <button type="button" class="secondary" id="btn-sample-expo">Excel de exposición (20)</button>
         <button type="button" id="btn-download" disabled>Descargar asignaciones CSV</button>
         <button type="button" class="secondary" id="btn-review" disabled>Ver líneas para revisar</button>
         <span class="hint" id="batch-status"></span>
       </div>
 
-      <p class="hint">Columnas mínimas: <code>IdRegistro</code>, <code>Cantidad</code>, <code>VentaNetaSinIGV</code>, <code>CostoVenta</code>, <code>DescuentoPct</code> (fracción <strong>0–1</strong>; ej. 0,07 = 7 %). Si ponen 7, la carga se detiene con un mensaje de corrección. Si vienen <code>PrecioUnitSinIGV</code> y <code>CostoUnitSinIGV</code>, se recalculan los importes. Preferente hoja <code>Datos_400</code>. Se omiten notas de crédito y filas con <code>IncluirAnalisis ≠ 1</code>.</p>
+      <p class="hint">Columnas mínimas: <code>IdRegistro</code>, <code>Cantidad</code>, <code>VentaNetaSinIGV</code>, <code>CostoVenta</code>, <code>DescuentoPct</code> (fracción <strong>0–1</strong>; ej. 0,07 = 7 %). Si ponen 7, la carga se detiene con un mensaje de corrección. Opcionales: <code>Producto</code>, <code>Sede</code>/<code>DistritoSede</code>, <code>Categoria</code>, <code>Fecha</code>. Si vienen <code>PrecioUnitSinIGV</code> y <code>CostoUnitSinIGV</code>, se recalculan los importes. Preferente hoja <code>Datos_400</code>. Las notas de crédito no entran al K-means, pero sí al piloto contable. Se omiten filas con <code>IncluirAnalisis ≠ 1</code>.</p>
+      <p class="persist-note">Las revisiones documentadas se conservan en <strong>este navegador</strong> (almacenamiento local), asociadas al lote del archivo y al <code>IdRegistro</code>. Recargar el mismo Excel no duplica decisiones; otro archivo con el mismo id no mezcla revisiones.</p>
+      <div id="counters-banner" class="counters-banner" hidden></div>
 
       <div id="batch-error" class="error" hidden></div>
 
@@ -305,6 +345,11 @@
           </table>
         </div>
 
+        <div id="catmin-panel" class="catmin-panel" hidden>
+          <h3>Márgenes mínimos por categoría</h3>
+          <div id="catmin-body"></div>
+        </div>
+
         <div id="review-panel" hidden>
           <h3>Líneas para revisar</h3>
           <p id="review-note" class="hint"></p>
@@ -312,33 +357,55 @@
             <table>
               <thead>
                 <tr>
-                  <th>Id</th><th>Grupo</th><th>Importe</th><th>Margen</th><th>Motivo</th>
+                  <th>Id</th><th>Producto</th><th>Grupo</th><th>Importe</th><th>Margen</th><th>Motivos</th><th>Estado</th><th></th>
                 </tr>
               </thead>
               <tbody id="review-body"></tbody>
             </table>
           </div>
-          <p class="hint" style="margin-top:12px">Cuando termines de revisar la tabla, abre <a href="#recomendaciones">Recomendaciones</a> para ver propuestas orientadas a dirección.</p>
+          <p class="hint" style="margin-top:12px">Una venta puede tener uno o dos motivos; aparece una sola vez. Luego abre <a href="#recomendaciones">Recomendaciones</a> o el <a href="#piloto">seguimiento del piloto</a>.</p>
         </div>
       </div>
     </section>
 
     <section id="recomendaciones" class="page-block reveal reveal-delay-2">
       <h2>Recomendaciones para dirección</h2>
-      <p class="lead" style="margin-top:0">Asistente de revisión comercial basado en las líneas con <strong>DistanciaAlta</strong> y en los perfiles G1–G4 del modelo. Las propuestas son orientativas: la decisión final la toma la dirección.</p>
+      <p class="lead" style="margin-top:0">Asistente de revisión comercial basado en <strong>ventas poco habituales</strong> (K-means) y en <strong>margen bajo el mínimo</strong> de categoría. Las propuestas son orientativas: la decisión final la toma la dirección.</p>
 
       <div class="rec-banner">
-        <strong>Cómo usarlo.</strong> Carga un Excel en <a href="#batch">Excel / K-means</a>. El asistente analiza solo las ventas marcadas para revisar (distancia al centro &gt; umbral p95 de 2024), prioriza hallazgos y sugiere acciones. No sustituye políticas comerciales ni auditoría.
+        <strong>Cómo usarlo.</strong> Carga un Excel en <a href="#batch">Excel / K-means</a>. El asistente distingue alertas del modelo y del mínimo comercial, prioriza hallazgos y sugiere acciones. No sustituye políticas comerciales ni auditoría.
       </div>
 
       <div id="rec-empty" class="rec-empty">
-        Aún no hay un lote cargado. Sube un Excel compatible para generar recomendaciones a partir de las líneas con distancia alta.
+        Aún no hay un lote cargado. Sube un Excel compatible para generar recomendaciones a partir de las señales del modelo y del margen mínimo.
       </div>
 
       <div id="rec-content" hidden>
         <p id="rec-meta" class="hint"></p>
         <div class="rec-list" id="rec-list"></div>
         <div class="rec-decision" id="rec-decision"></div>
+      </div>
+    </section>
+
+    <section id="piloto" class="page-block reveal reveal-delay-2">
+      <h2>Seguimiento del piloto</h2>
+      <p class="lead" style="margin-top:0">Compara <strong>cuatro semanas de referencia</strong> con <strong>cuatro semanas de intervención</strong> para la sede Huancayo: revisiones documentadas, margen ponderado y utilidad bruta.</p>
+
+      <div id="pilot-empty" class="rec-empty">
+        Carga un Excel con sede Huancayo y fechas de venta para evaluar el piloto.
+      </div>
+
+      <div id="pilot-content" hidden>
+        <div class="pilot-dates">
+          <label for="pilot-ref-start">Inicio referencia (4 semanas)
+            <input id="pilot-ref-start" type="date">
+          </label>
+          <label for="pilot-int-start">Inicio intervención (4 semanas)
+            <input id="pilot-int-start" type="date">
+          </label>
+          <button type="button" id="btn-pilot-apply">Actualizar periodos</button>
+        </div>
+        <div id="pilot-metrics"></div>
       </div>
     </section>
 
@@ -407,9 +474,47 @@
     <footer>
       Datos simulados · Modelo WANKA-K4-20261127 · Agrupa líneas de venta positivas, no clientes ni pronóstico.
       Las recomendaciones son orientativas para dirección; no sustituyen la decisión gerencial.
-      El cálculo se ejecuta en tu navegador. Abrir <code>index.html</code> localmente o servir la carpeta con cualquier servidor estático.
+      Las revisiones se guardan en este navegador. El cálculo se ejecuta localmente. Abrir <code>index.html</code> o servir la carpeta con cualquier servidor estático.
     </footer>
   </main>
+
+  <div id="review-modal" class="modal" hidden aria-hidden="true" role="dialog" aria-labelledby="review-modal-title">
+    <div class="modal-backdrop" id="review-modal-backdrop"></div>
+    <div class="modal-card">
+      <h2 id="review-modal-title">Revisar venta</h2>
+      <dl class="modal-grid">
+        <dt>Identificador</dt><dd id="rv-id"></dd>
+        <dt>Producto</dt><dd id="rv-producto"></dd>
+        <dt>Sede</dt><dd id="rv-sede"></dd>
+        <dt>Importe de venta</dt><dd id="rv-venta"></dd>
+        <dt>Costo</dt><dd id="rv-costo"></dd>
+        <dt>Descuento</dt><dd id="rv-desc"></dd>
+        <dt>Utilidad bruta</dt><dd id="rv-util"></dd>
+        <dt>Margen %</dt><dd id="rv-margen"></dd>
+        <dt>Grupo</dt><dd id="rv-grupo"></dd>
+        <dt>Estado</dt><dd id="rv-estado"></dd>
+      </dl>
+      <div id="rv-motivos"></div>
+      <form id="form-review">
+        <label for="rv-responsable">Responsable</label>
+        <input id="rv-responsable" required maxlength="120" autocomplete="name" placeholder="Nombre de quien revisa">
+        <label for="rv-resultado">Resultado</label>
+        <select id="rv-resultado" required>
+          <option>Descuento autorizado</option>
+          <option>Costo registrado incorrectamente</option>
+          <option>Descuento sin sustento</option>
+          <option>Otro</option>
+        </select>
+        <label for="rv-observacion">Observación</label>
+        <input id="rv-observacion" maxlength="400" placeholder="Detalle breve de la decisión">
+        <p class="persist-note" id="rv-persist-note"></p>
+        <div class="toolbar">
+          <button type="submit">Guardar decisión</button>
+          <button type="button" class="secondary" id="btn-close-review">Cerrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script src="vendor/xlsx.full.min.js"></script>
   <script src="app.js"></script>
