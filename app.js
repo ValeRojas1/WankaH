@@ -431,11 +431,247 @@ function renderBatch(result, meta) {
   $("batch-results").hidden = false;
   $("batch-error").hidden = true;
   $("btn-download").disabled = false;
+  renderRecommendations(result.prepared);
 }
 
 function reviewReason(r) {
   const periodo = r.PeriodoModelo ? ` · ${r.PeriodoModelo}` : "";
   return `Distancia alta (${r.DistanciaCentro.toFixed(3)} > umbral ${M.umbral_distancia.toFixed(3)})${periodo}`;
+}
+
+function countBy(rows, keyFn) {
+  const out = {};
+  for (const r of rows) {
+    const k = keyFn(r) || "(sin dato)";
+    out[k] = (out[k] || 0) + 1;
+  }
+  return out;
+}
+
+function topEntries(obj, n = 3) {
+  return Object.entries(obj)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, n);
+}
+
+function mean(nums) {
+  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+}
+
+/** Asistente de revisión: reglas transparentes sobre DistanciaAlta + perfiles G1–G4. */
+function buildRecommendations(assignments) {
+  const review = assignments.filter((r) => r.DistanciaAlta);
+  const total = assignments.length;
+  const recs = [];
+
+  if (!review.length) {
+    return {
+      reviewCount: 0,
+      total,
+      items: [
+        {
+          priority: "baja",
+          title: "Sin líneas de distancia alta en este lote",
+          summary:
+            "Ninguna venta superó el umbral de distancia del modelo. No hay cola prioritaria de revisión por atipicidad.",
+          actions: [
+            "Mantener el muestreo habitual de control comercial (sin escalar a dirección).",
+            "Si la gerencia quiere un control preventivo, revisar una muestra aleatoria de G1 (alto importe y mayor descuento).",
+          ],
+          evidence: `0 de ${total} líneas asignadas con DistanciaAlta (umbral ${M.umbral_distancia.toFixed(3)}).`,
+        },
+      ],
+    };
+  }
+
+  const byGroup = countBy(review, (r) => r.Segmento);
+  const byCat = countBy(review, (r) => r.Categoria || "(sin categoría)");
+  const byPeriod = countBy(review, (r) => r.PeriodoModelo || "(sin periodo)");
+  const topGroup = topEntries(byGroup, 1)[0];
+  const topCat = topEntries(byCat, 1)[0];
+  const share = review.length / total;
+
+  recs.push({
+    priority: share >= 0.08 || review.length >= 10 ? "alta" : "media",
+    title: "Abrir cola de revisión comercial",
+    summary: `${review.length} línea(s) (${fmtPct(share)} del lote) se alejan del centro de su grupo. Conviene priorizarlas antes de cerrar el periodo o autorizar nuevas campañas.`,
+    actions: [
+      "Asignar un responsable comercial para validar descuento, costo y ticket en cada línea marcada.",
+      "Documentar en acta si se acepta, se ajusta política o se investiga el caso.",
+      "No tratar DistanciaAlta como fraude: es una señal descriptiva de atipicidad frente al modelo.",
+    ],
+    evidence: `Umbral p95 2024 = ${M.umbral_distancia.toFixed(3)}. Concentración: grupo ${topGroup[0]} (${topGroup[1]}), categoría ${topCat[0]} (${topCat[1]}).`,
+  });
+
+  for (const g of ["G1", "G2", "G3", "G4"]) {
+    const subset = review.filter((r) => r.Segmento === g);
+    if (!subset.length) continue;
+    const centro = M.centros_originales[g];
+    const descMean = mean(subset.map((r) => r.DescuentoPct));
+    const margenMean = mean(subset.map((r) => r.MargenPct));
+    const ventaMean = mean(subset.map((r) => r.VentaNetaSinIGV));
+    const descGap = descMean - centro.DescuentoPct;
+    const margenGap = margenMean - centro.MargenPct;
+    const ventaCentro = Math.expm1(centro.LogVenta);
+
+    if (g === "G1" || (descGap > 0.015 && margenGap < -0.02)) {
+      recs.push({
+        priority: g === "G1" || subset.length >= 3 ? "alta" : "media",
+        title: `${g}: contrastar descuento frente a utilidad`,
+        summary: `En ${subset.length} línea(s) atípicas de ${g}, el descuento medio es ${fmtPct(descMean)} (centro ${fmtPct(centro.DescuentoPct)}) y el margen medio ${fmtPct(margenMean)} (centro ${fmtPct(centro.MargenPct)}).`,
+        actions: [
+          actions[Number(g[1]) - 1],
+          "Verificar si el descuento tuvo autorización formal y si el costo de la línea es correcto.",
+          "Comparar con ventas del mismo producto/categoría sin DistanciaAlta antes de cambiar la política.",
+        ],
+        evidence: `Venta media S/ ${ventaMean.toFixed(2)} vs centro ~ S/ ${ventaCentro.toFixed(2)}. Δ descuento ${(descGap * 100).toFixed(1)} pp · Δ margen ${(margenGap * 100).toFixed(1)} pp.`,
+      });
+    } else if (g === "G2" || (descGap < -0.01 && ventaMean > ventaCentro * 1.15)) {
+      recs.push({
+        priority: "media",
+        title: `${g}: identificar prácticas que conservan utilidad`,
+        summary: `Hay ${subset.length} línea(s) atípicas en ${g} (importe alto / menor descuento). Pueden mostrar condiciones comerciales a replicar o casos de ticket fuera de lo habitual.`,
+        actions: [
+          actions[Number(g[1]) - 1],
+          "Separar outliers por volumen (ticket muy alto) de outliers por combinación precio–margen.",
+        ],
+        evidence: `Descuento medio ${fmtPct(descMean)}; margen medio ${fmtPct(margenMean)}; venta media S/ ${ventaMean.toFixed(2)}.`,
+      });
+    } else if (g === "G3") {
+      recs.push({
+        priority: subset.length >= 4 ? "media" : "baja",
+        title: `${g}: revisar si la promoción justifica el descuento`,
+        summary: `${subset.length} línea(s) de importe bajo con mayor descuento se alejan del perfil. Conviene validar unidades adicionales y stock.`,
+        actions: [
+          actions[2],
+          "Confirmar que la promoción no erosiona el margen por debajo del piso interno de la categoría.",
+        ],
+        evidence: `Descuento medio ${fmtPct(descMean)} · margen medio ${fmtPct(margenMean)}.`,
+      });
+    } else {
+      recs.push({
+        priority: "baja",
+        title: `${g}: evaluar rol de complemento / cross-sell`,
+        summary: `${subset.length} línea(s) atípicas en ${g} (importe bajo / menor descuento). Revisar si el ticket o el margen se desvían por mix o por error de costo.`,
+        actions: [
+          actions[3],
+          "Si el margen es sano, priorizar continuidad; si el costo parece inconsistente, corregir maestro de costos.",
+        ],
+        evidence: `Descuento medio ${fmtPct(descMean)} · margen medio ${fmtPct(margenMean)}.`,
+      });
+    }
+  }
+
+  const catsSorted = topEntries(byCat, 2);
+  if (catsSorted.length && catsSorted[0][1] >= 2 && catsSorted[0][0] !== "(sin categoría)") {
+    const [cat, n] = catsSorted[0];
+    recs.push({
+      priority: n >= Math.ceil(review.length * 0.4) ? "alta" : "media",
+      title: `Foco por categoría: ${cat}`,
+      summary: `${n} de ${review.length} líneas a revisar concentran en «${cat}». Un patrón por categoría suele indicar política de descuento, costo o campaña, no un caso aislado.`,
+      actions: [
+        `Revisar con el encargado de ${cat} las reglas de descuento vigentes y el maestro de costos.`,
+        "Decidir si se ajusta la política de la categoría o solo se corrigen casos puntuales.",
+      ],
+      evidence: topEntries(byCat, 3)
+        .map(([c, k]) => `${c}: ${k}`)
+        .join(" · "),
+    });
+  }
+
+  const periods = Object.keys(byPeriod).filter((p) => p !== "(sin periodo)");
+  if (periods.length >= 2) {
+    const parts = topEntries(byPeriod, 4)
+      .map(([p, n]) => `${p}: ${n}`)
+      .join(" · ");
+    recs.push({
+      priority: "media",
+      title: "Comparar periodos antes de generalizar",
+      summary:
+        "Hay líneas atípicas en más de un periodo. Evitar extrapolar una campaña de un año al otro sin mirar el desglose.",
+      actions: [
+        "Separar hallazgos de Desarrollo 2024 y Contraste 2025 en el informe a dirección.",
+        "Usar 2025 solo como contraste retrospectivo, no como prueba de que una política nueva «funcionará».",
+      ],
+      evidence: parts,
+    });
+  }
+
+  const worst = [...review].sort((a, b) => b.DistanciaCentro - a.DistanciaCentro).slice(0, 5);
+  recs.push({
+    priority: "media",
+    title: "Priorizar las 5 distancias más altas",
+    summary: "Empezar por los puntos más alejados del centro acelera la revisión sin revisar todo el lote de una vez.",
+    actions: [
+      "Validar IdRegistro, descuento, costo y categoría de cada caso listado.",
+      "Marcar cada uno como: aceptar / corregir dato / derivar a auditoría interna.",
+    ],
+    evidence: worst
+      .map(
+        (r) =>
+          `${r.IdRegistro} (${r.Segmento}, dist ${r.DistanciaCentro.toFixed(3)}, margen ${fmtPct(r.MargenPct)})`
+      )
+      .join(" · "),
+  });
+
+  const order = { alta: 0, media: 1, baja: 2 };
+  recs.sort((a, b) => order[a.priority] - order[b.priority]);
+
+  return { reviewCount: review.length, total, items: recs, byGroup, byCat, byPeriod };
+}
+
+function renderRecommendations(assignments) {
+  const empty = $("rec-empty");
+  const content = $("rec-content");
+  if (!empty || !content) return;
+
+  if (!assignments || !assignments.length) {
+    empty.hidden = false;
+    content.hidden = true;
+    empty.textContent =
+      "Aún no hay un lote cargado. Sube un Excel compatible para generar recomendaciones a partir de las líneas con distancia alta.";
+    return;
+  }
+
+  const built = buildRecommendations(assignments);
+  empty.hidden = true;
+  content.hidden = false;
+
+  $("rec-meta").textContent =
+    built.reviewCount === 0
+      ? `Lote de ${built.total} líneas asignadas · sin DistanciaAlta · modelo ${M.version}`
+      : `Lote de ${built.total} líneas · ${built.reviewCount} para revisar · ${built.items.length} propuesta(s) · modelo ${M.version}`;
+
+  $("rec-list").innerHTML = built.items
+    .map(
+      (r) => `<article class="rec-card priority-${r.priority}">
+      <div class="rec-meta">
+        <span class="rec-badge ${r.priority}">Prioridad ${r.priority}</span>
+        <span>Asistente de revisión · reglas + perfiles K-means</span>
+      </div>
+      <h3>${r.title}</h3>
+      <p>${r.summary}</p>
+      <ul>${r.actions.map((a) => `<li>${a}</li>`).join("")}</ul>
+      <p class="rec-evidence"><strong>Evidencia:</strong> ${r.evidence}</p>
+    </article>`
+    )
+    .join("");
+
+  const groupBits = built.byGroup
+    ? topEntries(built.byGroup, 4)
+        .map(([g, n]) => `${g}: ${n}`)
+        .join(" · ")
+    : "ninguna";
+
+  $("rec-decision").innerHTML = `
+    <h3>Para la decisión de dirección</h3>
+    <p>Estas recomendaciones son un apoyo analítico. La dirección decide si se mantiene la política, se ajustan descuentos/costos o se investiga un subconjunto.</p>
+    <ul>
+      <li>¿Se acepta el riesgo comercial de las ${built.reviewCount} líneas atípicas sin cambiar reglas?</li>
+      <li>¿Hay que endurecer autorizaciones de descuento en los grupos con más DistanciaAlta (${groupBits})?</li>
+      <li>¿Corresponde un piloto acotado (categoría o canal) antes de una regla general?</li>
+      <li>Registrar la decisión y el responsable; el modelo no ejecuta cambios ni prueba causalidad.</li>
+    </ul>`;
 }
 
 function showReviewLines() {
@@ -480,6 +716,7 @@ function showBatchError(msg) {
   if ($("btn-review")) $("btn-review").disabled = true;
   if ($("review-panel")) $("review-panel").hidden = true;
   lastAssignments = [];
+  renderRecommendations([]);
 }
 
 function downloadCsv() {
@@ -661,6 +898,7 @@ function init() {
   });
 
   renderDashboards();
+  renderRecommendations([]);
 }
 
 document.addEventListener("DOMContentLoaded", init);
